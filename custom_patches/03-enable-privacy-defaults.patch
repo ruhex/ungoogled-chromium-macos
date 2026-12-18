@@ -1,0 +1,94 @@
+description: Enable anti-fingerprinting noise, WebGL spoofing, reduced system info, Global Privacy Control (Sec-GPC), and HTTPS-Only mode by default
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3361,12 +3361,15 @@
+     },
+     {
+       name: "FingerprintingClientRectsNoise",
++      status: "stable",
+     },
+     {
+       name: "FingerprintingCanvasMeasureTextNoise",
++      status: "stable",
+     },
+     {
+       name: "FingerprintingCanvasImageDataNoise",
++      status: "stable",
+     },
+     {
+       name: "FirstLetterParagraphOffsets",
+@@ -3709,7 +3712,7 @@
+     {
+       // Gates the navigator.globalPrivacyControl JavaScript API.
+       name: "GlobalPrivacyControlApi",
+-      status: "experimental",
++      status: "stable",
+     },
+     {
+       // Enables the GlobalPrivacyControl header on requests without requiring
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -20,13 +20,13 @@
+ namespace blink::features {
+ 
+ BASE_FEATURE(kDisableLinkDrag, "DisableLinkDrag", base::FEATURE_DISABLED_BY_DEFAULT);
+-BASE_FEATURE(kReducedSystemInfo, "ReducedSystemInfo", base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kReducedSystemInfo, "ReducedSystemInfo", base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kRemoveClientHints, "RemoveClientHints", base::FEATURE_DISABLED_BY_DEFAULT);
+-BASE_FEATURE(kSpoofWebGLInfo, "SpoofWebGLInfo", base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kSpoofWebGLInfo, "SpoofWebGLInfo", base::FEATURE_ENABLED_BY_DEFAULT);
+ const char kSpoofWebGLRenderer[] = "renderer";
+ const char kSpoofWebGLVendor[] = "vendor";
+-const base::FeatureParam<std::string> kSpoofWebGLRendererParam{&kSpoofWebGLInfo, kSpoofWebGLRenderer, " "};
+-const base::FeatureParam<std::string> kSpoofWebGLVendorParam{&kSpoofWebGLInfo, kSpoofWebGLVendor, " "};
++const base::FeatureParam<std::string> kSpoofWebGLRendererParam{&kSpoofWebGLInfo, kSpoofWebGLRenderer, "Apple GPU"};
++const base::FeatureParam<std::string> kSpoofWebGLVendorParam{&kSpoofWebGLInfo, kSpoofWebGLVendor, "Apple Inc."};
+ 
+ // -----------------------------------------------------------------------------
+ // Feature definitions and associated constants (feature params, et cetera)
+--- a/components/universal_optout/features.cc
++++ b/components/universal_optout/features.cc
+@@ -26,7 +26,7 @@
+ BASE_FEATURE(kUniversalOptOutExtensionSilent,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kUniversalOptOutUpdateOnGeoLocationChanged,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -63,7 +63,7 @@
+     &kUniversalOptOut, "target_locations", "us-ca"};
+ 
+ const base::FeatureParam<bool> kForceEligible{&kUniversalOptOut,
+-                                              "force_eligible", false};
++                                              "force_eligible", true};
+ 
+ const base::FeatureParam<base::TimeDelta> kEligibilityWindow{
+     &kUniversalOptOut, "eligibility_window", base::Days(30)};
+--- a/components/universal_optout/prefs.cc
++++ b/components/universal_optout/prefs.cc
+@@ -11,8 +11,8 @@
+ 
+ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+   registry->RegisterDictionaryPref(prefs::kUniversalOptOutEligibilityHistory);
+-  registry->RegisterBooleanPref(prefs::kUniversalOptOutEligible, false);
+-  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, false);
++  registry->RegisterBooleanPref(prefs::kUniversalOptOutEligible, true);
++  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, true);
+ }
+ 
+ }  // namespace universal_optout::prefs
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -225,7 +225,7 @@
+ #endif
+ 
+   registry->RegisterBooleanPref(
+-      prefs::kHttpsOnlyModeEnabled, false,
++      prefs::kHttpsOnlyModeEnabled, true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterBooleanPref(
+       prefs::kHttpsFirstBalancedMode, false,

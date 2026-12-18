@@ -1,0 +1,44 @@
+# Custom Privacy Build (`ruhex/ungoogled-chromium-macos`)
+
+Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and full ad/tracker blocker compatibility on macOS (Apple Silicon).
+
+## Custom Patches (`custom_patches/`)
+
+1. **`01-increase-dnr-rule-limits.patch`** — Effectively removes Manifest V3 `declarativeNetRequest` caps while preserving full extension API compatibility:
+   - Static rules: `1,000,000` guaranteed + `10,000,000` global pool (**11,000,000** total)
+   - Dynamic rules: `1,000,000` (unsafe: `200,000`)
+   - Session rules: `200,000`
+   - Regex rules: `100,000` (per-regex memory cap: `32 KB`)
+   - Enabled static rulesets: `1,000`
+2. **`02-custom-privacy-branding.patch`** — Displays `Custom Privacy Build, ruhex/ungoogled-chromium` in **About Chromium** and `chrome://version` without altering HTTP `User-Agent` (preserving fingerprint anonymity).
+3. **`03-enable-privacy-defaults.patch`** — Enables built-in protections out of the box:
+   - Bromite **Canvas**, **ClientRects**, and **Canvas measureText** fingerprint noise (`status: "stable"`)
+   - **Reduced System Info** (`hardwareConcurrency = 2`, low-entropy UA Client Hints)
+   - **WebGL Info Spoofing** (defaults to generic `Apple Inc.` / `Apple GPU`)
+   - Native **Global Privacy Control** (`Sec-GPC: 1` header + `navigator.globalPrivacyControl === true`)
+   - **HTTPS-Only Mode** enabled by default
+4. **`04-audio-fingerprint-noise.patch`** — Adds inaudible per-process multiplicative jitter (`±5e-6`, ~−106 dB) to WebAudio `AudioBuffer` outputs to mitigate AudioContext fingerprinting.
+5. **`05-ddg-inspired-hardening.patch`** — Native Blink C++ hardening inspired by DuckDuckGo's `content-scope-scripts`:
+   - Masks macOS Dock/notch/menu bar geometry (`availTop/availLeft = 0`, `availWidth = width`, `availHeight = height`), clamps `colorDepth/pixelDepth` to `24`, and hides `screen.isExtended` when `ReducedSystemInfo` is enabled
+   - Normalizes `navigator.deviceMemory` to `8`
+   - Enables `NetInfoConstantType` (constant values for `navigator.connection`)
+   - Disables `InstalledApp` (`navigator.getInstalledRelatedApps`)
+
+## Building Locally (Apple Silicon)
+
+```bash
+# Full clean build from official Chromium lite tarball:
+./build-custom.sh arm64
+
+# Incremental rebuild (after tweaking custom_patches or flags):
+./build-custom.sh -s arm64
+```
+
+## Updating to a Newer Upstream Release
+
+```bash
+git fetch upstream --tags
+git checkout --recurse-submodules -b custom-privacy-<NEW_VERSION> <NEW_TAG>
+git cherry-pick custom-privacy-159
+./build-custom.sh arm64
+```

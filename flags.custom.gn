@@ -1,0 +1,4 @@
+# Custom local build overrides for Apple Silicon (24 GB RAM, tarball source)
+chrome_pgo_phase=0
+symbol_level=0
+use_thin_lto=false

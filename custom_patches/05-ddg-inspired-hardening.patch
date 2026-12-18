@@ -1,0 +1,109 @@
+description: DuckDuckGo-inspired anti-fingerprinting hardening (screen geometry, deviceMemory, NetInfoConstantType, disable InstalledApp API)
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/third_party/blink/renderer/core/frame/screen.cc
++++ b/third_party/blink/renderer/core/frame/screen.cc
+@@ -29,7 +29,9 @@
+ #include "third_party/blink/renderer/core/frame/screen.h"
+ 
++#include "base/feature_list.h"
+ #include "base/numerics/safe_conversions.h"
+ #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
++#include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/event_target_names.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+@@ -109,6 +111,9 @@
+   if (!DomWindow()) {
+     return unknown_color_depth;
+   }
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo)) {
++    return unknown_color_depth;
++  }
+   return GetScreenInfo().depth == 0
+              ? unknown_color_depth
+              : base::saturated_cast<unsigned>(GetScreenInfo().depth);
+@@ -121,24 +126,32 @@
+ int Screen::availLeft() const {
+   if (!DomWindow())
+     return 0;
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
++    return 0;
+   return GetRect(/*available=*/true).x();
+ }
+ 
+ int Screen::availTop() const {
+   if (!DomWindow())
+     return 0;
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
++    return 0;
+   return GetRect(/*available=*/true).y();
+ }
+ 
+ int Screen::availHeight() const {
+   if (!DomWindow())
+     return 0;
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
++    return height();
+   return GetRect(/*available=*/true).height();
+ }
+ 
+ int Screen::availWidth() const {
+   if (!DomWindow())
+     return 0;
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
++    return width();
+   return GetRect(/*available=*/true).width();
+ }
+ 
+@@ -159,6 +172,9 @@
+ bool Screen::isExtended() const {
+   if (!DomWindow()) {
+     return false;
++  }
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo)) {
++    return false;
+   }
+   auto* context = GetExecutionContext();
+   if (!context->IsFeatureEnabled(
+--- a/third_party/blink/renderer/core/frame/navigator_device_memory.cc
++++ b/third_party/blink/renderer/core/frame/navigator_device_memory.cc
+@@ -5,14 +5,19 @@
+ #include "third_party/blink/renderer/core/frame/navigator_device_memory.h"
+ 
++#include "base/feature_list.h"
+ #include "third_party/blink/public/common/device_memory/approximated_device_memory.h"
++#include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+ 
+ namespace blink {
+ 
+ float NavigatorDeviceMemory::deviceMemory() const {
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo)) {
++    return 8.0f;
++  }
+   return ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
+ }
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -4090,7 +4090,7 @@
+     {
+       name: "InstalledApp",
+       public: true,
+-      status: "stable",
++      status: "experimental",
+       base_feature: "none",
+     },
+     {
+@@ -4715,6 +4715,7 @@
+     },
+     {
+       name: "NetInfoConstantType",
++      status: "stable",
+     },
+     {
+       name: "NetInfoDownlinkMax",
