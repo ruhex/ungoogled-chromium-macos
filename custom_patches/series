@@ -4,3 +4,4 @@
 04-audio-fingerprint-noise.patch
 05-ddg-inspired-hardening.patch
 06-disable-harmful-apis-and-storage-quota.patch
+07-dns-and-local-network-hardening.patch

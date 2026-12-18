@@ -1,0 +1,28 @@
+description: Disable insecure built-in AsyncDNS so macOS mDNSResponder handles non-DoH DNS (custom DoH in settings still works) and enable Local Network Access checks for WebRTC
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/chrome/browser/net/stub_resolver_config_reader.cc
++++ b/chrome/browser/net/stub_resolver_config_reader.cc
+@@ -134,8 +134,9 @@
+     feature_can_be_enabled = false;
+   }
+ #endif
+-  return feature_can_be_enabled &&
+-         base::FeatureList::IsEnabled(net::features::kAsyncDns);
++  // Respect OS resolver (macOS mDNSResponder / VPN split-DNS) for non-DoH DNS.
++  // Custom Secure DNS (DoH) configured in chrome://settings/security still works.
++  return false && feature_can_be_enabled;
+ }
+ 
+ // Returns whether the Secure DNS DoH fallback behavior should be used.
+--- a/services/network/public/cpp/features.cc
++++ b/services/network/public/cpp/features.cc
+@@ -225,7 +225,7 @@
+ //
+ // Spec: https://wicg.github.io/local-network-access/
+ BASE_FEATURE(kLocalNetworkAccessChecksWebRTC,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // Enables the Network Service to use an existing Mojo data pipe producer
+ // handle for the response body, instead of creating its own. This is primarily

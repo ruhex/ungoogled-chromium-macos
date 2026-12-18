@@ -26,6 +26,9 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
 6. **`06-disable-harmful-apis-and-storage-quota.patch`** — Further reduces attack surface and disk/hardware fingerprinting:
    - Disables `IdleDetector`, `navigator.keyboard`, `WebUSB`, `WebBluetooth` (macOS), `WebSerial`, and `WebHID` by default
    - Normalizes `navigator.storage.estimate().quota` to `4 GiB` (or current usage if larger) when `ReducedSystemInfo` is enabled, hiding real SSD capacity
+7. **`07-dns-and-local-network-hardening.patch`** — Network & DNS isolation:
+   - Disables Chromium's built-in insecure AsyncDNS UDP client so all non-DoH DNS queries strictly obey macOS `mDNSResponder` / VPN split-DNS (manual custom DoH configured in `chrome://settings/security` still works independently)
+   - Enables `LocalNetworkAccessChecksWebRTC` by default to prevent public websites from probing LAN / `127.0.0.1` via WebRTC
 
 ## Building Locally (Apple Silicon)
 
