@@ -8,3 +8,4 @@
 08-finalize-100pct-privacy.patch
 09-cross-site-isolation.patch
 10-remove-cross-origin-referrers-by-default.patch
+11-hardened-ungoogled-defaults.patch

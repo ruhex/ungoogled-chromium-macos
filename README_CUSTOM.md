@@ -36,6 +36,10 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
 9. **`09-cross-site-isolation.patch`** — Full cross-site state & network partitioning in `net/base/features.cc`:
    - Enables `kSplitCacheByIncludeCredentials`, `kSplitCacheByNetworkIsolationKey`, `kSplitCodeCacheByNetworkIsolationKey` (isolates compiled V8/WASM bytecode cache per site), and `kPartitionConnectionsByNetworkIsolationKey` (isolates TCP/HTTP2/TLS session pools per site to prevent TLS session ticket tracking)
 10. **`10-remove-cross-origin-referrers-by-default.patch`** — Strips cross-origin `Referer` headers by default (`kNoCrossOriginReferrers = ENABLED_BY_DEFAULT`; still toggleable via `chrome://flags/#remove-cross-origin-referrers`).
+11. **`11-hardened-ungoogled-defaults.patch`** — Hardens additional `ungoogled-chromium` defaults:
+    - Disabling JS optimization (`chrome://settings/content/v8`) automatically disables full V8 & Wasm JIT (0-day exploit mitigation)
+    - Disables automatic search engine collection (`OpenSearchDescription` / `TemplateURLService`)
+    - Enables `SetIpv6ProbeFalse` by default (prioritizes IPv4 to help prevent IPv6 leaks on IPv4-only VPNs; toggleable via `chrome://flags/#set-ipv6-probe-false`)
 
 ## Building Locally (Apple Silicon)
 

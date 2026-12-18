@@ -1,0 +1,72 @@
+description: Enable disabling-javascript-optimization-disables-jit, disable-search-engine-collection, and set-ipv6-probe-false by default
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/net/base/features.cc
++++ b/net/base/features.cc
+@@ -29,7 +29,7 @@
+ 
+ namespace net::features {
+ 
+-BASE_FEATURE(kSetIpv6ProbeFalse, "SetIpv6ProbeFalse", base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kSetIpv6ProbeFalse, "SetIpv6ProbeFalse", base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kAsyncRetryOnTooManyConnectionErrors,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -3763,10 +3763,8 @@
+ }
+ 
+ bool RenderProcessHostImpl::IsJitDisabled() {
+   return !!(flags_ & RenderProcessFlags::kJitDisabled) ||
+-         (base::CommandLine::ForCurrentProcess()->HasSwitch(
+-              "disabling-javascript-optimization-disables-jit") &&
+-          RenderProcessHostImpl::AreV8OptimizationsDisabled());
++         RenderProcessHostImpl::AreV8OptimizationsDisabled();
+ }
+ 
+ bool RenderProcessHostImpl::AreV8OptimizationsDisabled() {
+--- a/components/search_engines/template_url_service.cc
++++ b/components/search_engines/template_url_service.cc
+@@ -402,9 +402,7 @@
+ }
+ 
+ bool ShouldAutocollect() {
+-  const base::CommandLine& command_line =
+-    *base::CommandLine::ForCurrentProcess();
+-  return !command_line.HasSwitch("disable-search-engine-collection");
++  return false;
+ }
+ 
+ }  // namespace
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -324,7 +324,7 @@
+   if (frame->Parent() || frame->IsInFencedFrameTree())
+     return;
+ 
+-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
++  if (false && !base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
+     GURL osdd_url = frame->GetDocument().OpenSearchDescriptionURL();
+     if (!osdd_url.is_empty()) {
+       mojo::Remote<chrome::mojom::OpenSearchDescriptionDocumentHandler>
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -1294,7 +1294,7 @@
+   file_system_access_tab_helper_ =
+       std::make_unique<FileSystemAccessTabHelper>(tab.GetContents());
+ 
+-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
++  if (false && !base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
+   search_engine_tab_helper_ =
+       GetUserDataFactory().CreateInstance<SearchEngineTabHelper>(
+           tab, tab, tab.GetContents());
+@@ -1985,7 +1985,7 @@
+   file_system_access_tab_helper_ =
+       std::make_unique<FileSystemAccessTabHelper>(new_contents);
+ 
+-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
++  if (false && !base::CommandLine::ForCurrentProcess()->HasSwitch("disable-search-engine-collection")) {
+   search_engine_tab_helper_.reset();
+   search_engine_tab_helper_ =
+       GetUserDataFactory().CreateInstance<SearchEngineTabHelper>(*tab, *tab,
