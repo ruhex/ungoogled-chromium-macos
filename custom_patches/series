@@ -6,3 +6,4 @@
 06-disable-harmful-apis-and-storage-quota.patch
 07-dns-and-local-network-hardening.patch
 08-finalize-100pct-privacy.patch
+09-cross-site-isolation.patch

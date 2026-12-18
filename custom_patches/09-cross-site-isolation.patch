@@ -1,0 +1,26 @@
+description: Enable cross-site partitioning of HTTP cache (including credentials), JS/WASM code cache, and TCP/HTTP2/TLS connection pools by NetworkIsolationKey
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/net/base/features.cc
++++ b/net/base/features.cc
+@@ -227,16 +227,16 @@
+         "EffectiveConnectionTypeRecomputationInterval", base::Seconds(10)};
+ 
+ BASE_FEATURE(kSplitCacheByIncludeCredentials,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSplitCacheByNetworkIsolationKey,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSplitCodeCacheByNetworkIsolationKey,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kPartitionConnectionsByNetworkIsolationKey,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSplitHostCacheByNetworkAnonymizationKey,
+              base::FEATURE_ENABLED_BY_DEFAULT);
