@@ -12,19 +12,24 @@ _main_repo="$_root_dir/ungoogled-chromium"
 
 _arch="arm64"
 _skip_prepare=false
+_sdk_path=""
 
-while getopts ':sh' OPTION; do
+while getopts ':ds:h' OPTION; do
   case "$OPTION" in
     s)
+      _sdk_path="$OPTARG"
+      ;;
+    d)
       _skip_prepare=true
       ;;
     h)
-      echo "Usage: $0 [-s] [arm64|x86_64]"
-      echo "  -s    Skip source unpack/patching (incremental rebuild)"
+      echo "Usage: $0 [-d] [-s SDK_PATH] [arm64|x86_64]"
+      echo "  -d             Skip source unpack/patching (incremental rebuild)"
+      echo "  -s SDK_PATH    Use a specific macOS SDK path"
       exit 0
       ;;
     *)
-      echo "Usage: $0 [-s] [arm64|x86_64]" >&2
+      echo "Usage: $0 [-d] [-s SDK_PATH] [arm64|x86_64]" >&2
       exit 1
       ;;
   esac
@@ -32,6 +37,26 @@ done
 
 shift "$(($OPTIND -1))"
 _arch=${1:-arm64}
+
+# Auto-select MacOSX26.5.sdk if default SDK uses arm64e.x1 TBD targets incompatible with LLVM 23 lld
+if [[ -z "$_sdk_path" ]]; then
+  _default_sdk="$(xcrun --show-sdk-path 2>/dev/null || true)"
+  if [[ -n "$_default_sdk" ]] && grep -q "arm64e\.x1" "$_default_sdk/usr/lib/libSystem.tbd" 2>/dev/null; then
+    for _candidate in \
+      /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
+      /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
+      /Library/Developer/CommandLineTools/SDKs/MacOSX15*.sdk; do
+      if [[ -f "$_candidate/SDKSettings.json" ]] && ! grep -q "arm64e\.x1" "$_candidate/usr/lib/libSystem.tbd" 2>/dev/null; then
+        _sdk_path="$(greadlink -f "$_candidate")"
+        break
+      fi
+    done
+  fi
+fi
+
+if [[ -n "$_sdk_path" ]]; then
+  export SDKROOT="$_sdk_path"
+fi
 
 if ! $_skip_prepare; then
   rm -rf "$_src_dir/out" || true
@@ -63,6 +88,11 @@ mkdir -p "$_src_dir/out/Default"
 
 # 4. Generate args.gn with custom local overrides
 cat "$_main_repo/flags.gn" "$_root_dir/flags.macos.gn" "$_root_dir/flags.custom.gn" > "$_src_dir/out/Default/args.gn"
+if [[ -n "$_sdk_path" ]]; then
+  mkdir -p "$_src_dir/out/Default/sdk"
+  ln -sfn "$_sdk_path" "$_src_dir/out/Default/sdk/selected_macos_sdk"
+  echo 'mac_sdk_path = "//out/Default/sdk/selected_macos_sdk"' >> "$_src_dir/out/Default/args.gn"
+fi
 if [[ "$_arch" == "arm64" ]]; then
   echo 'target_cpu = "arm64"' >> "$_src_dir/out/Default/args.gn"
 else
