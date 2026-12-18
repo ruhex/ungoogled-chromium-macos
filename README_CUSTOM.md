@@ -35,6 +35,7 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
    - Applies per-process multiplicative audio noise (`±5e-6`, −106 dB) in `OfflineAudioContext::OnChunkRendered()` for buffers `> 256` frames so WebAudio fingerprint hashes randomize per session while passing 100-sample pure-sine noise detectors
 9. **`09-cross-site-isolation.patch`** — Full cross-site state & network partitioning in `net/base/features.cc`:
    - Enables `kSplitCacheByIncludeCredentials`, `kSplitCacheByNetworkIsolationKey`, `kSplitCodeCacheByNetworkIsolationKey` (isolates compiled V8/WASM bytecode cache per site), and `kPartitionConnectionsByNetworkIsolationKey` (isolates TCP/HTTP2/TLS session pools per site to prevent TLS session ticket tracking)
+10. **`10-remove-cross-origin-referrers-by-default.patch`** — Strips cross-origin `Referer` headers by default (`kNoCrossOriginReferrers = ENABLED_BY_DEFAULT`; still toggleable via `chrome://flags/#remove-cross-origin-referrers`).
 
 ## Building Locally (Apple Silicon)
 

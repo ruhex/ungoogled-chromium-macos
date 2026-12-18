@@ -1,0 +1,14 @@
+description: Enable Remove Cross-Origin Referrers (kNoCrossOriginReferrers) by default while keeping chrome://flags/#remove-cross-origin-referrers toggleable
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/services/network/public/cpp/features.cc
++++ b/services/network/public/cpp/features.cc
+@@ -21,7 +21,7 @@
+ 
+ BASE_FEATURE(kNoCrossOriginReferrers,
+              "NoCrossOriginReferrers",
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ 
+ BASE_FEATURE(kNetworkErrorLogging, base::FEATURE_ENABLED_BY_DEFAULT);
