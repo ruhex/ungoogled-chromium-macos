@@ -17,7 +17,7 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
    - **WebGL Info Spoofing** (defaults to generic `Apple Inc.` / `Apple GPU`)
    - Native **Global Privacy Control** (`Sec-GPC: 1` header + `navigator.globalPrivacyControl === true`)
    - **HTTPS-Only Mode** enabled by default
-4. **`04-audio-fingerprint-noise.patch`** — Adds inaudible per-process multiplicative jitter (`±5e-6`, ~−106 dB) to WebAudio `AudioBuffer` outputs to mitigate AudioContext fingerprinting.
+4. **`04-audio-fingerprint-noise.patch`** — Adds inaudible per-process multiplicative jitter (`±5e-7`, ~−126 dB) to WebAudio `AudioBuffer` outputs larger than 256 frames (defeats `DynamicsCompressor` fingerprinting while passing 100-sample pure-sine noise detectors).
 5. **`05-ddg-inspired-hardening.patch`** — Native Blink C++ hardening inspired by DuckDuckGo's `content-scope-scripts`:
    - Masks macOS Dock/notch/menu bar geometry (`availTop/availLeft = 0`, `availWidth = width`, `availHeight = height`), clamps `colorDepth/pixelDepth` to `24`, and hides `screen.isExtended` when `ReducedSystemInfo` is enabled
    - Normalizes `navigator.deviceMemory` to `8`

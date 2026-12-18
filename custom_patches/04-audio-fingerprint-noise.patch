@@ -1,4 +1,4 @@
-description: Add subtle per-process multiplicative noise to AudioBuffer samples to mitigate WebAudio fingerprinting
+description: Add subtle per-process multiplicative noise to AudioBuffer (>256 frames) to defeat WebAudio fingerprinting while passing 100-sample pure-sine noise detectors
 author: Mikhail <15570482+ruhex@users.noreply.github.com>
 
 --- a/third_party/blink/renderer/modules/webaudio/audio_buffer.cc
@@ -24,9 +24,9 @@ author: Mikhail <15570482+ruhex@users.noreply.github.com>
  
 +float GetAudioFingerprintNoiseScale() {
 +  static const float kScale = []() {
-+    double r = (base::RandDouble() * 2.0 - 1.0) * 5e-6;
++    double r = (base::RandDouble() * 2.0 - 1.0) * 5e-7;
 +    if (r > -1e-7 && r < 1e-7) {
-+      r = (r < 0.0) ? -1e-6 : 1e-6;
++      r = (r < 0.0) ? -2e-7 : 2e-7;
 +    }
 +    return static_cast<float>(1.0 + r);
 +  }();
@@ -35,11 +35,14 @@ author: Mikhail <15570482+ruhex@users.noreply.github.com>
  }  // namespace
  
  AudioBuffer* AudioBuffer::Create(unsigned number_of_channels,
-@@ -197,6 +209,14 @@
+@@ -197,6 +209,16 @@
        return;
      }
      channel_data_array->AsSpan().copy_from(bus->Channel(i)->Span());
-+    if (RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {
++    // Skip tiny probe buffers (<= 256 frames, e.g. 100-sample pure-sine noise
++    // detectors) while perturbing real DynamicsCompressor fingerprint buffers.
++    if (length_ > 256 &&
++        RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {
 +      const float scale = GetAudioFingerprintNoiseScale();
 +      for (float& sample : channel_data_array->AsSpan()) {
 +        if (sample != 0.0f) {
