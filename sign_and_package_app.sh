@@ -27,7 +27,24 @@ fi
 
 sign() {
   if (( _ad_hoc )); then
-    codesign --sign - --force "$@"
+    # Ad-hoc signatures have no Team ID, so Hardened Runtime / Library Validation
+    # (--options library,runtime) would cause dyld to reject internal dylibs.
+    local filtered_args=()
+    while (( $# > 0 )); do
+      case "$1" in
+        --options=*)
+          shift
+          ;;
+        --options)
+          shift 2
+          ;;
+        *)
+          filtered_args+=("$1")
+          shift
+          ;;
+      esac
+    done
+    codesign --sign - --force "${filtered_args[@]}"
   else
     codesign --sign "$MACOS_CERTIFICATE_NAME" --force --timestamp "$@"
   fi
