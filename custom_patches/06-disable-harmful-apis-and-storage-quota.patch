@@ -1,0 +1,123 @@
+description: Disable IdleDetector, Navigator.keyboard, WebUSB, WebBluetooth, WebSerial, WebHID by default and normalize navigator.storage.estimate() quota
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3924,6 +3924,11 @@
+       // crbug.com/580881866
+       name: "IcuSearchLengthLimit",
+       status: "stable",
++    },
++    {
++      name: "IdleDetection",
++      status: "experimental",
++      base_feature: "none",
+     },
+     {
+       name: "IgnoreLetterSpacingInCursiveScripts",
+@@ -4169,6 +4174,11 @@
+       // Skips keyboard activation when focus is on a descendant. Shipped in M158.
+       name: "KeyboardActivationFocusCheck",
+       status: "stable",
++    },
++    {
++      name: "KeyboardApi",
++      status: "experimental",
++      base_feature: "none",
+     },
+     {
+       // Enables the KeyboardFocusableScrollers feature which makes scrollers
+@@ -6307,7 +6317,7 @@
+     },
+     {
+       name: "Serial",
+-      status: "stable",
++      status: "experimental",
+       base_feature: "WebSerialAPI",
+     },
+     {
+@@ -7325,7 +7335,7 @@
+     },
+     {
+       name: "UnrestrictedUsb",
+-      status: "stable",
++      status: "experimental",
+       depends_on: ["WebUSB"],
+     },
+     {
+@@ -7729,7 +7739,7 @@
+         "Android": "stable",
+         "ChromeOS": "stable",
+         "iOS": "stable",
+-        "Mac": "stable",
++        "Mac": "experimental",
+         "Win": "stable",
+         "default": "experimental",
+       },
+@@ -7852,7 +7862,7 @@
+     },
+     {
+       name: "WebHID",
+-      status: "stable",
++      status: "experimental",
+     },
+     {
+       // It is only enabled in extension environment for now.
+@@ -8098,12 +8108,12 @@
+     {
+       name: "WebUSB",
+       public: true,
+-      status: "stable",
++      status: "experimental",
+       base_feature: "none",
+     },
+     {
+       name: "WebUSBOnDedicatedWorkers",
+-      status: "stable",
++      status: "experimental",
+       depends_on: ["WebUSB"],
+     },
+     {
+--- a/third_party/blink/renderer/modules/idle/idle_detector.idl
++++ b/third_party/blink/renderer/modules/idle/idle_detector.idl
+@@ -17,6 +17,7 @@
+ [
+   SecureContext,
+   Exposed=(Window,DedicatedWorker),
++  RuntimeEnabled=IdleDetection,
+   ActiveScriptWrappable
+ ] interface IdleDetector : EventTarget {
+   [CallWith=ScriptState] constructor();
+--- a/third_party/blink/renderer/modules/keyboard/navigator_keyboard.idl
++++ b/third_party/blink/renderer/modules/keyboard/navigator_keyboard.idl
+@@ -5,5 +5,5 @@
+ [
+     ImplementedAs=NavigatorKeyboard
+ ] partial interface Navigator {
+-    [SameObject, SecureContext] readonly attribute Keyboard keyboard;
++    [SameObject, SecureContext, RuntimeEnabled=KeyboardApi] readonly attribute Keyboard keyboard;
+ };
+--- a/third_party/blink/renderer/modules/quota/storage_manager.cc
++++ b/third_party/blink/renderer/modules/quota/storage_manager.cc
+@@ -5,6 +5,10 @@
+ #include "third_party/blink/renderer/modules/quota/storage_manager.h"
+ 
++#include <algorithm>
++
++#include "base/feature_list.h"
+ #include "mojo/public/cpp/bindings/callback_helpers.h"
++#include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink.h"
+ #include "third_party/blink/public/mojom/quota/quota_types.mojom-blink.h"
+ #include "third_party/blink/public/platform/platform.h"
+@@ -70,6 +74,10 @@
+   }
+ 
+   StorageEstimate* estimate = StorageEstimate::Create();
++  if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo)) {
++    constexpr int64_t kNormalizedStorageQuotaBytes = 4LL * 1024 * 1024 * 1024;
++    quota_in_bytes = std::max(usage_in_bytes, kNormalizedStorageQuotaBytes);
++  }
+   estimate->setUsage(usage_in_bytes);
+   estimate->setQuota(quota_in_bytes);
+ 

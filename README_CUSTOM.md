@@ -23,6 +23,9 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
    - Normalizes `navigator.deviceMemory` to `8`
    - Enables `NetInfoConstantType` (constant values for `navigator.connection`)
    - Disables `InstalledApp` (`navigator.getInstalledRelatedApps`)
+6. **`06-disable-harmful-apis-and-storage-quota.patch`** — Further reduces attack surface and disk/hardware fingerprinting:
+   - Disables `IdleDetector`, `navigator.keyboard`, `WebUSB`, `WebBluetooth` (macOS), `WebSerial`, and `WebHID` by default
+   - Normalizes `navigator.storage.estimate().quota` to `4 GiB` (or current usage if larger) when `ReducedSystemInfo` is enabled, hiding real SSD capacity
 
 ## Building Locally (Apple Silicon)
 
