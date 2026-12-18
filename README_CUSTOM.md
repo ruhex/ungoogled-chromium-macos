@@ -29,6 +29,10 @@ Custom hardened fork of `ungoogled-chromium-macos` targeting maximum privacy and
 7. **`07-dns-and-local-network-hardening.patch`** — Network & DNS isolation:
    - Disables Chromium's built-in insecure AsyncDNS UDP client so all non-DoH DNS queries strictly obey macOS `mDNSResponder` / VPN split-DNS (manual custom DoH configured in `chrome://settings/security` still works independently)
    - Enables `LocalNetworkAccessChecksWebRTC` by default to prevent public websites from probing LAN / `127.0.0.1` via WebRTC
+8. **`08-finalize-100pct-privacy.patch`** — Closes remaining browser-level leaks verified by local Privacy Audit Lab:
+   - Enables `RemoveClientHints` by default (stops `Accept-CH` / `Critical-CH` high-entropy Client Hint leaks)
+   - Disables `content::features::kInstalledApp` and `kWebUsb` by default (preventing `content/child/runtime_features.cc` from re-enabling them)
+   - Applies per-process multiplicative audio noise (`±5e-6`, −106 dB) in `OfflineAudioContext::OnChunkRendered()` for buffers `> 256` frames so WebAudio fingerprint hashes randomize per session while passing 100-sample pure-sine noise detectors
 
 ## Building Locally (Apple Silicon)
 

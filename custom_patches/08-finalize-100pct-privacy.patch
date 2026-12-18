@@ -1,0 +1,81 @@
+description: Enable RemoveClientHints by default, disable content::features::kInstalledApp and kWebUsb by default, and apply per-process audio noise in OfflineAudioContext::OnChunkRendered (>256 frames)
+author: Mikhail <15570482+ruhex@users.noreply.github.com>
+
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -21,7 +21,7 @@
+ 
+ BASE_FEATURE(kDisableLinkDrag, "DisableLinkDrag", base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kReducedSystemInfo, "ReducedSystemInfo", base::FEATURE_ENABLED_BY_DEFAULT);
+-BASE_FEATURE(kRemoveClientHints, "RemoveClientHints", base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kRemoveClientHints, "RemoveClientHints", base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kSpoofWebGLInfo, "SpoofWebGLInfo", base::FEATURE_ENABLED_BY_DEFAULT);
+ const char kSpoofWebGLRenderer[] = "renderer";
+ const char kSpoofWebGLVendor[] = "vendor";
+--- a/content/public/common/content_features.cc
++++ b/content/public/common/content_features.cc
+@@ -637,7 +637,7 @@
+ #endif
+ 
+ // Kill switch for the GetInstalledRelatedApps API.
+-BASE_FEATURE(kInstalledApp, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kInstalledApp, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Allow Windows specific implementation for the GetInstalledRelatedApps API.
+ BASE_FEATURE(kInstalledAppProvider, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -1480,7 +1480,7 @@
+ 
+ // Controls whether the WebUSB API is enabled:
+ // https://wicg.github.io/webusb
+-BASE_FEATURE(kWebUsb, "WebUSB", base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kWebUsb, "WebUSB", base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Apply `PrefetchPriority::kHighest` for Webview Prefetch API.
+ BASE_FEATURE(kWebviewPrefetch, base::FEATURE_DISABLED_BY_DEFAULT);
+--- a/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
++++ b/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
+@@ -30,6 +30,7 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "base/numerics/safe_conversions.h"
++#include "base/rand_util.h"
+ #include "media/base/audio_glitch_info.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+@@ -49,6 +50,7 @@
+ #include "third_party/blink/renderer/platform/bindings/script_state.h"
+ #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+ #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
++#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
+ #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
+ #include "third_party/blink/renderer/platform/wtf/math_extras.h"
+ #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
+@@ -577,6 +579,28 @@
+   Member<AudioBuffer> rendered_buffer = pending_render_targets_.front();
+ 
+   CHECK(rendered_buffer);
++  // Perturb rendered OfflineAudioContext buffers (>256 frames) with an inaudible
++  // per-process multiplicative scale so DynamicsCompressor hashes vary across
++  // sessions while tiny pure-sine noise detectors (<=256 frames) remain clean.
++  if (rendered_buffer->length() > 256 &&
++      RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {
++    static const float kScale = []() {
++      double r = (base::RandDouble() * 2.0 - 1.0) * 5e-6;
++      if (r > -1e-6 && r < 1e-6) {
++        r = (r < 0.0) ? -2e-6 : 2e-6;
++      }
++      return static_cast<float>(1.0 + r);
++    }();
++    for (unsigned ch = 0; ch < rendered_buffer->numberOfChannels(); ++ch) {
++      auto channel = rendered_buffer->getChannelData(ch);
++      if (!channel) continue;
++      for (float& sample : channel->AsSpan()) {
++        if (sample != 0.0f) {
++          sample *= kScale;
++        }
++      }
++    }
++  }
+   // Keep the target queued across `Resolve()` so synchronous thenable getters
+   // can enqueue more chunks without starting a duplicate render.
+   resolver->Resolve(rendered_buffer.Get());
